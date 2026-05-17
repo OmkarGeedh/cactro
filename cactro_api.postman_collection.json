@@ -1,0 +1,532 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Cactro API — Meetup 2026",
+    "description": "Full API demo for the Cactro distributed task system.\n\nFlow:\n1. Create Customer (omkar)\n2. Create Organizer (john_org)\n3. Create Event (Meetup 2026)\n4. RBAC Fail — Customer tries to update event (403)\n5. Customer books a ticket (200 + Kafka worker triggered)\n6. Organizer updates event (200 + Kafka worker triggered)\n\nAll responses shown are **dummy/expected** outputs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/api",
+      "type": "string"
+    },
+    {
+      "key": "customer_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "organizer_id",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "event_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Setup — Users & Events",
+      "item": [
+        {
+          "name": "1.1 Create Customer (omkar)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Omkar Customer\",\n  \"email\": \"omkar@example.com\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Creates a customer account with username `omkar`."
+          },
+          "response": [
+            {
+              "name": "201 Created — Customer omkar",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Omkar Customer\",\n  \"email\": \"omkar@example.com\",\n  \"role\": \"customer\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/users",
+                  "host": ["{{base_url}}"],
+                  "path": ["users"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"message\": \"User created\",\n  \"user\": {\n    \"ID\": 1,\n    \"CreatedAt\": \"2026-05-17T08:00:00Z\",\n    \"UpdatedAt\": \"2026-05-17T08:00:00Z\",\n    \"DeletedAt\": null,\n    \"name\": \"Omkar Customer\",\n    \"email\": \"omkar@example.com\",\n    \"role\": \"customer\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.2 Create Organizer (john_org)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"john_org\",\n  \"email\": \"john_org@example.com\",\n  \"role\": \"organizer\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Creates an organizer account with username `john_org`."
+          },
+          "response": [
+            {
+              "name": "201 Created — Organizer john_org",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"john_org\",\n  \"email\": \"john_org@example.com\",\n  \"role\": \"organizer\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/users",
+                  "host": ["{{base_url}}"],
+                  "path": ["users"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"message\": \"User created\",\n  \"user\": {\n    \"ID\": 2,\n    \"CreatedAt\": \"2026-05-17T08:00:05Z\",\n    \"UpdatedAt\": \"2026-05-17T08:00:05Z\",\n    \"DeletedAt\": null,\n    \"name\": \"john_org\",\n    \"email\": \"john_org@example.com\",\n    \"role\": \"organizer\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.3 Create Event (Meetup 2026)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Meetup 2026\",\n  \"description\": \"Advanced Go Concurrency & Distributed Systems\",\n  \"date\": \"2026-06-15T10:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["events"]
+            },
+            "description": "Creates the `Meetup 2026` event."
+          },
+          "response": [
+            {
+              "name": "201 Created — Meetup 2026",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Meetup 2026\",\n  \"description\": \"Advanced Go Concurrency & Distributed Systems\",\n  \"date\": \"2026-06-15T10:00:00Z\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/events",
+                  "host": ["{{base_url}}"],
+                  "path": ["events"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"message\": \"Event created\",\n  \"event\": {\n    \"ID\": 1,\n    \"CreatedAt\": \"2026-05-17T08:00:10Z\",\n    \"UpdatedAt\": \"2026-05-17T08:00:10Z\",\n    \"DeletedAt\": null,\n    \"title\": \"Meetup 2026\",\n    \"description\": \"Advanced Go Concurrency & Distributed Systems\",\n    \"date\": \"2026-06-15T10:00:00Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.4 List All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Returns all registered users."
+          },
+          "response": [
+            {
+              "name": "200 OK — All Users",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/users",
+                  "host": ["{{base_url}}"],
+                  "path": ["users"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"ID\": 1,\n    \"CreatedAt\": \"2026-05-17T08:00:00Z\",\n    \"UpdatedAt\": \"2026-05-17T08:00:00Z\",\n    \"DeletedAt\": null,\n    \"name\": \"Omkar Customer\",\n    \"email\": \"omkar@example.com\",\n    \"role\": \"customer\"\n  },\n  {\n    \"ID\": 2,\n    \"CreatedAt\": \"2026-05-17T08:00:05Z\",\n    \"UpdatedAt\": \"2026-05-17T08:00:05Z\",\n    \"DeletedAt\": null,\n    \"name\": \"john_org\",\n    \"email\": \"john_org@example.com\",\n    \"role\": \"organizer\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "1.5 List All Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["events"]
+            },
+            "description": "Returns all created events."
+          },
+          "response": [
+            {
+              "name": "200 OK — All Events",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/events",
+                  "host": ["{{base_url}}"],
+                  "path": ["events"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"ID\": 1,\n    \"CreatedAt\": \"2026-05-17T08:00:10Z\",\n    \"UpdatedAt\": \"2026-05-17T08:00:10Z\",\n    \"DeletedAt\": null,\n    \"title\": \"Meetup 2026\",\n    \"description\": \"Advanced Go Concurrency & Distributed Systems\",\n    \"date\": \"2026-06-15T10:00:00Z\"\n  }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. RBAC Tests",
+      "item": [
+        {
+          "name": "2.1 RBAC FAIL — Customer tries to update event (403)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{customer_id}}",
+                "description": "ID of the customer (omkar) — ID 1"
+              },
+              {
+                "key": "X-Role",
+                "value": "customer"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Hacked by omkar!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}"]
+            },
+            "description": "Customer `omkar` (ID=1) attempts to update the Meetup 2026 event. Should be **forbidden** with 403."
+          },
+          "response": [
+            {
+              "name": "403 Forbidden — Wrong role",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "X-User-ID",
+                    "value": "1"
+                  },
+                  {
+                    "key": "X-Role",
+                    "value": "customer"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Hacked by omkar!\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/events/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["events", "1"]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Forbidden: You do not have the required role (organizer)\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.2 RBAC FAIL — No auth headers (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/book",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "book"]
+            },
+            "description": "Request without any auth headers — should return 401 Unauthorized."
+          },
+          "response": [
+            {
+              "name": "401 Unauthorized — Missing headers",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/events/1/book",
+                  "host": ["{{base_url}}"],
+                  "path": ["events", "1", "book"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"error\": \"Authentication headers (X-User-ID, X-Role) missing\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Core Business Logic",
+      "item": [
+        {
+          "name": "3.1 Customer Books Ticket (omkar → Meetup 2026)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{customer_id}}",
+                "description": "ID of customer omkar"
+              },
+              {
+                "key": "X-Role",
+                "value": "customer"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/book",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "book"]
+            },
+            "description": "Customer `omkar` (ID=1) books a ticket for `Meetup 2026` (Event ID=1).\n\nThis triggers a Kafka message that the background worker picks up to send a confirmation email."
+          },
+          "response": [
+            {
+              "name": "200 OK — Booking successful + Kafka triggered",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-User-ID",
+                    "value": "1"
+                  },
+                  {
+                    "key": "X-Role",
+                    "value": "customer"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/events/1/book",
+                  "host": ["{{base_url}}"],
+                  "path": ["events", "1", "book"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"message\": \"Booking successful! Confirmation email is being sent in the background.\",\n  \"booking_id\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.2 Organizer Updates Event (john_org → Meetup 2026)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{organizer_id}}",
+                "description": "ID of organizer john_org"
+              },
+              {
+                "key": "X-Role",
+                "value": "organizer"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated: Go Generics, Concurrency & Kafka Deep Dive — brought to you by john_org\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}"]
+            },
+            "description": "Organizer `john_org` (ID=2) updates the description of `Meetup 2026`.\n\nThis triggers a Kafka message that the background worker picks up to notify all booked users."
+          },
+          "response": [
+            {
+              "name": "200 OK — Event updated + Kafka triggered",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "X-User-ID",
+                    "value": "2"
+                  },
+                  {
+                    "key": "X-Role",
+                    "value": "organizer"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Updated: Go Generics, Concurrency & Kafka Deep Dive — brought to you by john_org\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/events/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["events", "1"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"message\": \"Event updated successfully! Booked users are being notified in the background.\",\n  \"event\": {\n    \"ID\": 1,\n    \"CreatedAt\": \"2026-05-17T08:00:10Z\",\n    \"UpdatedAt\": \"2026-05-17T08:15:00Z\",\n    \"DeletedAt\": null,\n    \"title\": \"Meetup 2026\",\n    \"description\": \"Updated: Go Generics, Concurrency & Kafka Deep Dive — brought to you by john_org\",\n    \"date\": \"2026-06-15T10:00:00Z\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
